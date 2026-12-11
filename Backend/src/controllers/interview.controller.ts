@@ -2,6 +2,10 @@ import { Request, Response } from "express";
 import * as pdfParse from "pdf-parse";
 import { generateTailoredResumeService, getReportsbyIdService, getReportsService, InterviewReportService } from "../services/interview.service";
 
+function getAuthenticatedUserId(req: Request): string {
+    return String(req.user?.userId || req.user?.id || "");
+}
+
 export async function InterviewController(req:Request,res:Response){
     try{
         const {selfDescription,jobDescription}=req.body;
@@ -9,10 +13,12 @@ export async function InterviewController(req:Request,res:Response){
             message:"No file uploaded"
         });
 
+        const userId = getAuthenticatedUserId(req);
+        if(!userId) return res.status(401).json({ message:"Unauthorized" });
+
         const pdfData=await new pdfParse.PDFParse(Uint8Array.from(req.file.buffer));
         const resumeText=pdfData.getText();
         const text=(await resumeText).text;
-        const userId=req.user.userId;
 
         const interviewReport = await InterviewReportService({text,userId,selfDescription,jobDescription});
         console.log(interviewReport);
@@ -32,7 +38,8 @@ export async function InterviewController(req:Request,res:Response){
 
 export async function getReportsController(req:Request,res:Response) {
     try{
-        const userId=req.user.userId;
+        const userId = getAuthenticatedUserId(req);
+        if(!userId) return res.status(401).json({ message:"Unauthorized" });
         const reports=await getReportsService(userId);
         
         return res.status(200).json({
@@ -49,7 +56,8 @@ export async function getReportsController(req:Request,res:Response) {
 
 export async function getReportsByIdController(req:Request,res:Response) {
     try{
-        const userId=req.user.userId;
+        const userId = getAuthenticatedUserId(req);
+        if(!userId) return res.status(401).json({ message:"Unauthorized" });
         const id=req.params.id as string;
         const report=await getReportsbyIdService({userId,id});
 
@@ -75,7 +83,8 @@ export async function getReportsByIdController(req:Request,res:Response) {
 
 export async function generateTailoredResumeController(req:Request,res:Response){
     try{
-        const userId=req.user.userId;
+        const userId = getAuthenticatedUserId(req);
+        if(!userId) return res.status(401).json({ message:"Unauthorized" });
         const id=req.params.id as string;
         const report=await getReportsbyIdService({userId,id});
 

@@ -123,7 +123,7 @@ OUTPUT FORMAT:
 Use exactly these property names and object shapes. Every array item must be an object with all listed properties. Do not return parallel arrays or flattened fields.`;
 
 const response = await ai.models.generateContent({
-    model:"gemini-3.8-flash",
+    model:"gemini-3.1-flash-lite",
     contents:prompt,
     config:{
         responseMimeType:"application/json",
@@ -190,7 +190,13 @@ export function sanitizeTailoredResume(data:any){
     }
     if(Array.isArray(data.education)){
         data.education = data.education.map((item:any)=>
-            typeof item == "string" ? {instituion:item,degree:"",year:""} : item
+            typeof item == "string"
+                ? {institution:item,degree:"",year:""}
+                : {
+                    institution: item?.institution ?? item?.instituion ?? "",
+                    degree: item?.degree ?? "",
+                    year: item?.year ?? item?.bullets ?? "",
+                }
         )
     }
     if(Array.isArray(data.projects)){
@@ -276,7 +282,7 @@ CRITICAL RULES:
 - If data is unavailable, use empty string "" or empty array [].
 - Tailor summary, skills, and bullets to the target job description.`;
     const response = await ai.models.generateContent({
-        model:"gemini-3.8-flash",contents:prompt,
+        model:"gemini-3.1-flash-lite",contents:prompt,
         config:{
             responseMimeType:"application/json",
         }

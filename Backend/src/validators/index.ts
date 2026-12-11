@@ -8,7 +8,7 @@ export function schemavalidator(schema: AnyZodObject){
               await schema.parseAsync(req.body)
               next()
              }catch(error){
-                res.status(401).json({
+                res.status(400).json({
                     message:"Invalid body",
                     success:false,
                     error:error
