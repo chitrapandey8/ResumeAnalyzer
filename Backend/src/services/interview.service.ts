@@ -1,4 +1,4 @@
-import interviewSchema from "../models/interview.schema";
+import interviewSchema from "../models/interview.Schema";
 import { generateTailoredResumeWithRetry, generateWithRetry } from "./ai.service";
 
 export interface IInterviewReport{

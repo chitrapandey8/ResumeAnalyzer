@@ -122,7 +122,7 @@ const intreviewSchema = new Schema<IInterview>(
         preparationPlan:[preparationSchema],
         user:{
             type:mongoose.Types.ObjectId,
-            ref:"Users"
+            ref:"User"
         }  
     },
     {

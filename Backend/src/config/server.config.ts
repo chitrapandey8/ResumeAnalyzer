@@ -4,9 +4,9 @@ type Port = {
     MONGO_URI: string,
     JWT_SECRET: string,
     SALTROUNDS: number,
-    REDIS_URL:string,
-    REDIS_BLACKLIST:string,
-    GEMINI_KEY:string
+    REDIS_URL: string,
+    REDIS_BLACKLIST: string,
+    GEMINI_KEY: string
 }
 
 function run() {
@@ -20,6 +20,6 @@ export const serverconfig: Port = {
     JWT_SECRET: process.env.JWT_SECRET || "secretkey",
     SALTROUNDS: Number(process.env.SALTROUNDS) || 10,
     REDIS_URL: process.env.REDIS_URL || "redis://localhost:6379",
-    REDIS_BLACKLIST:process.env.REDIS_BLACKLIST || "resume_counter",
-    GEMINI_KEY: process.env.GOOGLE_GEMINI_KEY || ""
+    REDIS_BLACKLIST: process.env.REDIS_BLACKLIST || "resume_counter",
+    GEMINI_KEY: process.env.GEMINI_KEY || ""
 }

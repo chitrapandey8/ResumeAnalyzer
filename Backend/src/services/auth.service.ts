@@ -9,7 +9,7 @@ export async function signupservice(data: UserDTO): Promise<ResponseDTO> {
     try {
         const user = await createUser(data);
         const token = jwt.sign(
-            { id: user._id, username: user.username },
+            { id: user._id, userId: user._id, username: user.username, email: user.email },
             serverconfig.JWT_SECRET,
             { expiresIn: "1d" }
         )
@@ -43,7 +43,7 @@ export async function signinservice(data: UserDTO):Promise<ResponseDTO> {
         }
 
         const token = jwt.sign(
-            { id: userinfo._id, username: userinfo.username },
+            { id: userinfo._id, userId: userinfo._id, username: userinfo.username, email: userinfo.email },
             serverconfig.JWT_SECRET,
             { expiresIn: "1d" }
         )

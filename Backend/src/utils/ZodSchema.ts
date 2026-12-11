@@ -42,7 +42,7 @@ export const tailoredResumeSchema = z.object({
     email:z.string().nullable().optional().transform(v => v ?? ""),
     phone:z.string().nullable().optional().transform(v => v ?? ""),
     location:z.string().nullable().optional().transform(v => v ?? ""),
-    linkedlin:z.string().nullable().optional().transform(v => v ?? ""),
+    linkedin:z.string().nullable().optional().transform(v => v ?? ""),
     summary: z.string().default(""),
     skills:z.array(z.string()).default([]),
     experience:z.array(
@@ -57,9 +57,9 @@ export const tailoredResumeSchema = z.object({
         z.object({
             institution:z.string().default(""),
             degree:z.string().default(""),
-            bullets:z.string().nullable().optional().transform(v => v ?? ""),
+            year:z.string().nullable().optional().transform(v => v ?? ""),
         })
-    ),
+    ).default([]),
     projects:z.array(
         z.object({
             name:z.string().default(""),
