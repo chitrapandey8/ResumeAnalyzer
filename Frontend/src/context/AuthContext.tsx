@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { ApiError, authApi, setUnauthorizedHandler } from '../lib/api';
+import { ApiError, authApi, setStoredToken, setUnauthorizedHandler } from '../lib/api';
 import type { User } from '../types/api';
 
 const STORAGE_KEY = 'resumepulse_user';
@@ -50,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } else {
       localStorage.removeItem(STORAGE_KEY);
+      setStoredToken(null);
     }
   }, []);
 
@@ -92,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signin = useCallback(
     async (payload: { email: string; password: string }) => {
       const res = await authApi.signin(payload);
+      if (res.token) setStoredToken(res.token);
       persistUser(res.user);
       return res.user;
     },
@@ -101,6 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signup = useCallback(
     async (payload: { username: string; email: string; password: string }) => {
       const res = await authApi.signup(payload);
+      if (res.token) setStoredToken(res.token);
       persistUser(res.user);
       return res.user;
     },

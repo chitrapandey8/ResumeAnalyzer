@@ -1,28 +1,43 @@
 import { redisClient } from "../config/redisConfig";
 import { serverconfig } from "../config/server.config";
 
-export async function ensureConnection():Promise<void>{
-    if(!redisClient.isOpen){
-        await redisClient.connect();
+export async function ensureConnection(): Promise<boolean> {
+    if (redisClient.isReady) {
+        return true;
+    }
+    try {
+        if (!redisClient.isOpen) {
+            await redisClient.connect();
+        }
+        return redisClient.isReady;
+    } catch {
+        return false;
     }
 }
 
-export async function blacklistToken(token:string,ttlInSeconds:number) {
-    await ensureConnection();
-
-    const key=`${serverconfig.REDIS_BLACKLIST}${token}`
-    
-    await redisClient.set(key,'true',{
-        EX:ttlInSeconds
-    });
-}
-
-export async function isTokenBlacklisted(token:string):Promise<boolean> {
-    await ensureConnection();
+export async function blacklistToken(token: string, ttlInSeconds: number) {
+    const ready = await ensureConnection();
+    if (!ready) return;
 
     const key = `${serverconfig.REDIS_BLACKLIST}${token}`;
+    try {
+        await redisClient.set(key, 'true', {
+            EX: ttlInSeconds,
+        });
+    } catch (err: any) {
+        console.warn("Redis blacklistToken failed:", err?.message || err);
+    }
+}
 
-    const exists=await redisClient.exists(key);
+export async function isTokenBlacklisted(token: string): Promise<boolean> {
+    const ready = await ensureConnection();
+    if (!ready) return false;
 
-    return exists===1;
+    const key = `${serverconfig.REDIS_BLACKLIST}${token}`;
+    try {
+        const exists = await redisClient.exists(key);
+        return exists === 1;
+    } catch {
+        return false;
+    }
 }
