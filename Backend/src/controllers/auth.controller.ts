@@ -1,44 +1,55 @@
-import { Request, Response } from "express";
+import { Request, Response, type CookieOptions } from "express";
 import { logoutservice, signinservice, signupservice } from "../services/auth.service";
 import { User } from "../models/auth.Schema";
+import { extractAuthToken } from "../middlewares/auth.middleware";
 
-const isProd = process.env.NODE_ENV === "production";
-const authCookieOptions = {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: (isProd ? "none" : "lax") as "none" | "lax",
-    path: "/",
-};
+function getAuthCookieOptions(req: Request): CookieOptions {
+    const forwardedProto = req.headers["x-forwarded-proto"];
+    const isHttps =
+        req.secure ||
+        (typeof forwardedProto === "string" && forwardedProto.split(",")[0]?.trim() === "https") ||
+        process.env.NODE_ENV === "production";
+
+    return {
+        httpOnly: true,
+        secure: isHttps,
+        sameSite: isHttps ? "none" : "lax",
+        path: "/",
+        maxAge: 24 * 60 * 60 * 1000,
+    };
+}
 
 export async function signupController(req: Request, res: Response) {
     try {
-        const response = await signupservice(req.body)
-        res.cookie("token", `Bearer ${response.token}`, authCookieOptions)
+        const response = await signupservice(req.body);
+        res.cookie("token", `Bearer ${response.token}`, getAuthCookieOptions(req));
 
         return res.status(201).json({
             message: "User registered successfully",
-            user: response.user
-        })
+            user: response.user,
+            token: response.token,
+        });
     } catch (error) {
         return res.status(400).json({
             message: "User already exists",
-        })
+        });
     }
 }
 
 export async function signinController(req: Request, res: Response) {
     try {
         const response = await signinservice(req.body);
-        res.cookie("token", `Bearer ${response.token}`, authCookieOptions)
+        res.cookie("token", `Bearer ${response.token}`, getAuthCookieOptions(req));
 
         return res.status(200).json({
             message: "User signin successfully",
-            user: response.user
-        })
+            user: response.user,
+            token: response.token,
+        });
     } catch (error) {
         return res.status(400).json({
             message: "Invalid username or password",
-        })
+        });
     }
 }
 
@@ -59,16 +70,15 @@ export async function meController(req: Request, res: Response) {
 }
 
 export async function logoutController(req: Request, res: Response) {
-
-    const token = req.cookies.token?.split(' ')[1];
-
-    const exp=req.user.exp;
+    const token = extractAuthToken(req);
+    const exp = req.user.exp;
 
     if (token) {
-        await logoutservice(token,exp);
+        await logoutservice(token, exp);
     }
 
-    res.clearCookie("token", authCookieOptions);
+    const { maxAge: _omit, ...clearOpts } = getAuthCookieOptions(req);
+    res.clearCookie("token", clearOpts);
 
     return res.status(200).json({
         message: "User logged out successfully",

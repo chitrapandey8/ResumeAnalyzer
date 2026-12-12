@@ -6,9 +6,34 @@ import type {
   TailoredResume,
 } from '../types/api';
 
-const API_BASE = (import.meta.env.VITE_API_URL
-  ? `${String(import.meta.env.VITE_API_URL).replace(/\/+$/, '')}/api`
-  : '/api');
+const rawApiUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+const API_BASE = rawApiUrl
+  ? rawApiUrl.endsWith('/api')
+    ? rawApiUrl
+    : `${rawApiUrl}/api`
+  : '/api';
+
+const TOKEN_STORAGE_KEY = 'resumepulse_token';
+
+export function getStoredToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredToken(token: string | null) {
+  try {
+    if (token) {
+      localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } else {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 export class ApiError extends Error {
   status: number;
@@ -35,14 +60,27 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     ? {}
     : { 'Content-Type': 'application/json' };
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    credentials: 'include',
-    headers: {
-      ...headers,
-      ...(options.headers as Record<string, string> | undefined),
-    },
-  });
+  const token = getStoredToken();
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      credentials: 'include',
+      headers: {
+        ...headers,
+        ...(options.headers as Record<string, string> | undefined),
+      },
+    });
+  } catch {
+    throw new ApiError(
+      'Unable to reach the server. If it is waking up from sleep, please retry in a few seconds.',
+      0
+    );
+  }
 
   let payload: Record<string, unknown> | null = null;
   const contentType = res.headers.get('content-type') || '';
@@ -60,6 +98,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       `Request failed with status ${res.status}`;
 
     if (res.status === 401 && !path.startsWith('/signin') && !path.startsWith('/signup')) {
+      setStoredToken(null);
       onUnauthorized?.();
     }
     throw new ApiError(message, res.status, payload);
